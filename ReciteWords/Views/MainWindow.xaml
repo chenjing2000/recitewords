@@ -1,4 +1,4 @@
-<Window x:Class="ReciteWords.Views.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReciteWords.Views" Style="{StaticResource {x:Type Window}}" Title="ReciteWords" Icon="/ReciteWords;component/ui/mainicon.png" Width="700" Height="850" MinWidth="440" MinHeight="370" WindowStartupLocation="Manual">
+<Window x:Class="ReciteWords.Views.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:ReciteWords.Views" Style="{StaticResource {x:Type Window}}" Title="ReciteWords" Icon="/ReciteWords;component/ui/mainicon.png" Width="700" Height="850" MinWidth="300" MinHeight="370" WindowStartupLocation="Manual">
   <Window.Resources><Thickness x:Key="FilterTextIndent">0,0,0,0</Thickness></Window.Resources>
   <Grid x:Name="LayoutRoot" Margin="20">
     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -25,10 +25,7 @@
     </Border>
     <Grid x:Name="ReviewControls" Grid.Row="4" Margin="0,16,0,0">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="8" />
-        <ColumnDefinition Width="32" /><ColumnDefinition Width="6" />
-        <ColumnDefinition Width="32" /><ColumnDefinition Width="6" />
-        <ColumnDefinition Width="32" /><ColumnDefinition Width="12" />
+        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="12" />
         <ColumnDefinition Width="*" MinWidth="52" /><ColumnDefinition Width="10" />
         <ColumnDefinition Width="*" MinWidth="52" /><ColumnDefinition Width="10" />
         <ColumnDefinition Width="*" MinWidth="52" />
@@ -36,12 +33,9 @@
       <ComboBox x:Name="ReviewFilterCombo" Width="79" ItemsSource="{Binding Filters}" SelectedValuePath="Value" SelectedValue="{Binding SelectedFilter, Mode=TwoWay}" Padding="2,3">
         <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" Margin="{DynamicResource FilterTextIndent}" /></DataTemplate></ComboBox.ItemTemplate>
       </ComboBox>
-      <Button x:Name="PreviousButton" Grid.Column="2" Command="{Binding PreviousCommand}" Padding="0" ToolTip="上一词" AutomationProperties.Name="上一词"><Image Source="{StaticResource PreviousWordIcon}" Width="24" Height="24" /></Button>
-      <Button x:Name="NextButton" Grid.Column="4" Command="{Binding NextCommand}" Padding="0" ToolTip="下一词" AutomationProperties.Name="下一词"><Image Source="{StaticResource NextWordIcon}" Width="24" Height="24" /></Button>
-      <Button x:Name="ExplanationButton" Grid.Column="6" Command="{Binding RevealCommand}" Padding="0" ToolTip="显示／清空释义" AutomationProperties.Name="显示或清空释义"><Image Source="{StaticResource ExplanationIcon}" Width="24" Height="24" /></Button>
-      <Button x:Name="UnknownButton" Grid.Column="8" Content="不懂" Command="{Binding UnknownCommand}" Padding="4,3" />
-      <Button Grid.Column="10" Content="认识" Command="{Binding FamiliarCommand}" Padding="4,3" />
-      <Button Grid.Column="12" Content="掌握" Command="{Binding MasteredCommand}" Padding="4,3" />
+      <Button x:Name="UnknownButton" Grid.Column="2" Content="不懂" Command="{Binding UnknownCommand}" Padding="4,3" />
+      <Button Grid.Column="4" Content="认识" Command="{Binding FamiliarCommand}" Padding="4,3" />
+      <Button Grid.Column="6" Content="掌握" Command="{Binding MasteredCommand}" Padding="4,3" />
     </Grid>
     <Grid x:Name="InformationBar" Grid.Row="5" Margin="0,12,0,0" Visibility="{Binding HasWarning, Converter={StaticResource BoolVisibility}}">
       <TextBlock x:Name="InformationText" Text="{Binding InformationText}" ToolTip="{Binding Warning}" TextTrimming="CharacterEllipsis" Foreground="#A06C24" VerticalAlignment="Center" />

@@ -15,37 +15,4 @@
       <GeometryDrawing.Pen><Pen Brush="#C6911A" Thickness="1.6" StartLineCap="Round" EndLineCap="Round" LineJoin="Miter" /></GeometryDrawing.Pen>
     </GeometryDrawing></DrawingGroup>
   </DrawingGroup></DrawingImage.Drawing></DrawingImage>
-  <DrawingImage x:Key="PreviousWordIcon"><DrawingImage.Drawing><DrawingGroup>
-    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z" />
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="{x:Null}">
-      <GeometryDrawing.Geometry><PathGeometry Figures="M14.8 5.2 8.2 12l6.6 6.8" /></GeometryDrawing.Geometry>
-      <GeometryDrawing.Pen><Pen Brush="#b83570" Thickness="2.4" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
-    </GeometryDrawing></DrawingGroup>
-  </DrawingGroup></DrawingImage.Drawing></DrawingImage>
-  <DrawingImage x:Key="NextWordIcon"><DrawingImage.Drawing><DrawingGroup>
-    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z" />
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="{x:Null}">
-      <GeometryDrawing.Geometry><PathGeometry Figures="M9.2 5.2 15.8 12l-6.6 6.8" /></GeometryDrawing.Geometry>
-      <GeometryDrawing.Pen><Pen Brush="#b83570" Thickness="2.4" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" /></GeometryDrawing.Pen>
-    </GeometryDrawing></DrawingGroup>
-  </DrawingGroup></DrawingImage.Drawing></DrawingImage>
-  <DrawingImage x:Key="ExplanationIcon"><DrawingImage.Drawing><DrawingGroup>
-    <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z" />
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="#206864">
-      <GeometryDrawing.Geometry><RectangleGeometry Rect="3.6,3.6,7.6,7.6" RadiusX="1.35" RadiusY="1.35" /></GeometryDrawing.Geometry>
-    </GeometryDrawing></DrawingGroup>
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="{x:Null}">
-      <GeometryDrawing.Geometry><RectangleGeometry Rect="12.8,3.6,7.6,7.6" RadiusX="1.35" RadiusY="1.35" /></GeometryDrawing.Geometry>
-      <GeometryDrawing.Pen><Pen Brush="#206864" Thickness="1.15" StartLineCap="Flat" EndLineCap="Flat" LineJoin="Miter" /></GeometryDrawing.Pen>
-    </GeometryDrawing></DrawingGroup>
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="#206864">
-      <GeometryDrawing.Geometry><RectangleGeometry Rect="14.05,4.85,5.1,5.1" RadiusX="0.95" RadiusY="0.95" /></GeometryDrawing.Geometry>
-    </GeometryDrawing></DrawingGroup>
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="#206864">
-      <GeometryDrawing.Geometry><RectangleGeometry Rect="3.6,12.8,7.6,7.6" RadiusX="1.35" RadiusY="1.35" /></GeometryDrawing.Geometry>
-    </GeometryDrawing></DrawingGroup>
-    <DrawingGroup Opacity="1"><GeometryDrawing Brush="#206864">
-      <GeometryDrawing.Geometry><RectangleGeometry Rect="12.8,12.8,7.6,7.6" RadiusX="1.35" RadiusY="1.35" /></GeometryDrawing.Geometry>
-    </GeometryDrawing></DrawingGroup>
-  </DrawingGroup></DrawingImage.Drawing></DrawingImage>
 </ResourceDictionary>

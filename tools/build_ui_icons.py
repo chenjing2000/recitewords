@@ -6,10 +6,7 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
 ui = root / "ReciteWords/ui"
-names = {
-    "OpenFolder": "icon_open_folder.svg", "PreviousWord": "icon_prev_word.svg",
-    "NextWord": "icon_next_word.svg", "Explanation": "icon_explanation.svg",
-}
+names = {"OpenFolder": "icon_open_folder.svg"}
 lines = ['<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">',
          '  <!-- Generated from ui/*.svg by tools/build_ui_icons.py. -->']
 for name, filename in names.items():

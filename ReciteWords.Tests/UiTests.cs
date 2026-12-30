@@ -27,7 +27,7 @@ internal static partial class Program
             string settingsPath = Path.Combine(folder, "settings.tmp");
             var testPlayer = new TestPlayer();
             var vm = new MainViewModel(new WordListRepository(), new ProgressRepository(), new SettingsRepository(settingsPath), new ReviewSession(), new AudioCatalog(), testPlayer, action => Dispatcher.CurrentDispatcher.BeginInvoke(action, DispatcherPriority.Background));
-            var window = new MainWindow(vm); window.Show(); vm.SelectFolder(folder); vm.RevealDefinition(); Pump(); window.UpdateLayout();
+            var window = new MainWindow(vm); double startupMinimumWidth = window.MinWidth; window.Show(); vm.SelectFolder(folder); vm.RevealDefinition(); Pump(); window.UpdateLayout();
             Equal(true, Math.Abs(window.FontSize - 11.0 * 96 / 72) < 0.001);
             Equal(0, VisualChildren(window).OfType<Slider>().Count());
             var bookCombo = (ComboBox)window.FindName("WordListCombo");
@@ -94,20 +94,27 @@ internal static partial class Program
             Equal(null, window.FindName("ReviewButton"));
             Equal(null, window.FindName("PositionTextLabel"));
             Equal(0, VisualChildren(window).OfType<TextBox>().Count());
-            var previous = (Button)window.FindName("PreviousButton");
-            var next = (Button)window.FindName("NextButton");
+            var reviewControls = (Grid)window.FindName("ReviewControls");
+            var ratingButtons = reviewControls.Children.OfType<Button>().ToArray();
             var unknown = (Button)window.FindName("UnknownButton");
-            var explanation = (Button)window.FindName("ExplanationButton");
+            Check("bottom row contains only the filter and three rating buttons", () => {
+                Equal(null, window.FindName("PreviousButton"));
+                Equal(null, window.FindName("NextButton"));
+                Equal(null, window.FindName("ExplanationButton"));
+                Equal(4, reviewControls.Children.Count);
+                Equal(3, ratingButtons.Length);
+                Equal("不懂", ratingButtons[0].Content);
+                Equal("认识", ratingButtons[1].Content);
+                Equal("掌握", ratingButtons[2].Content);
+            });
             vm.RevealCommand.Execute(null); Pump(); Equal(false, vm.DefinitionVisible);
             Equal(0, editor.Document.Blocks.Count);
             vm.RevealCommand.Execute(null); Pump(); Equal(true, vm.DefinitionVisible);
             Equal(true, editor.Document.Blocks.Count > 0);
             exampleTitle = editor.Document.Blocks.OfType<Paragraph>().SelectMany(p => p.Inlines.OfType<Run>()).First(r => r.Text == "Example:  ");
-            foreach (var pair in new[] { ("FolderButton", "OpenFolderIcon"), ("PreviousButton", "PreviousWordIcon"), ("NextButton", "NextWordIcon"), ("ExplanationButton", "ExplanationIcon") })
-                Equal(window.FindResource(pair.Item2), VisualChildren((Button)window.FindName(pair.Item1)).OfType<Image>().Single().Source);
+            Equal(window.FindResource("OpenFolderIcon"), VisualChildren((Button)window.FindName("FolderButton")).OfType<Image>().Single().Source);
             double fixedFilterWidth = filterCombo.ActualWidth;
-            double previousWidth = previous.ActualWidth;
-            double nextWidth = next.ActualWidth;
+            double ratingWidth = unknown.ActualWidth;
             var wordLabel = VisualChildren(window).OfType<TextBlock>().First(text => text.Text == "cognizant");
             Equal(16.0, wordLabel.FontSize);
             Equal("#FFB81A35", ((SolidColorBrush)wordLabel.Foreground).Color.ToString());
@@ -130,11 +137,22 @@ internal static partial class Program
 
             Equal(true, bookCombo.ActualWidth < wideBookWidth);
             Equal(fixedFilterWidth, filterCombo.ActualWidth);
-            Equal(previousWidth, previous.ActualWidth); Equal(nextWidth, next.ActualWidth);
-            Equal(true, Math.Abs(unknown.TranslatePoint(new Point(), window).Y - filterCombo.TranslatePoint(new Point(), window).Y) < 1);
-            Equal(true, next.TranslatePoint(new Point(), window).X + next.ActualWidth < unknown.TranslatePoint(new Point(), window).X);
-            Equal(true, next.TranslatePoint(new Point(), window).X < explanation.TranslatePoint(new Point(), window).X);
-            Equal(true, explanation.TranslatePoint(new Point(), window).X < unknown.TranslatePoint(new Point(), window).X);
+            Check("rating buttons share the reclaimed width and fit at minimum window size", () => {
+                Equal(true, window.MinWidth < 440);
+                Equal(true, startupMinimumWidth <= window.MinWidth);
+                Equal(true, unknown.ActualWidth < ratingWidth);
+                Equal(true, Math.Abs(unknown.TranslatePoint(new Point(), window).Y - filterCombo.TranslatePoint(new Point(), window).Y) < 1);
+                double gap = unknown.TranslatePoint(new Point(), window).X - (filterCombo.TranslatePoint(new Point(), window).X + filterCombo.ActualWidth);
+                Equal(true, Math.Abs(gap - 12) < 1);
+                foreach (var button in ratingButtons)
+                {
+                    Equal(true, Math.Abs(button.ActualWidth - unknown.ActualWidth) < 1);
+                    Equal(true, button.ActualWidth >= 52 - 0.5);
+                }
+                double rowRight = reviewControls.TranslatePoint(new Point(), window).X + reviewControls.ActualWidth;
+                var last = ratingButtons.Last();
+                Equal(true, Math.Abs(last.TranslatePoint(new Point(), window).X + last.ActualWidth - rowRight) < 1);
+            });
             var message = (TextBlock)window.FindName("InformationText");
             var informationBar = (Grid)window.FindName("InformationBar");
             Equal(Visibility.Collapsed, informationBar.Visibility);
