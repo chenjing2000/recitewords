@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Globalization;
 using System.Windows.Threading;
@@ -27,9 +28,60 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         PreviewKeyDown += OnGlobalKeyDown;
         PreviewKeyUp += OnGlobalKeyUp;
+        DefinitionBorder.PreviewMouseDown += OnDefinitionMouseDown;
+        DefinitionBorder.PreviewMouseWheel += OnDefinitionMouseWheel;
         Closed += (_, _) => { warningTimer.Stop(); vm.PropertyChanged -= OnViewModelChanged; vm.FolderRequested -= ChooseFolder; vm.WarningChanged -= OnWarningChanged; vm.Dispose(); };
     }
-    internal bool TryHandleDefinitionArrow(Key key, bool pointerOverDefinition) => false;
+    private bool IsPointerOverDefinition() =>
+        DefinitionBorder.IsMouseOver && new Rect(DefinitionBorder.RenderSize).Contains(Mouse.GetPosition(DefinitionBorder));
+
+    private void RevealOrScrollDefinition(Action scroll)
+    {
+        if (!vm.DefinitionVisible) vm.RevealCommand.Execute(null);
+        else scroll();
+    }
+
+    internal bool TryHandleDefinitionArrow(Key key, bool pointerOverDefinition)
+    {
+        if (key is not (Key.Up or Key.Down)) return false;
+        // Do not let a focused definition scroller move when the pointer has left the definition.
+        if (!pointerOverDefinition) return DefinitionBorder.IsKeyboardFocusWithin;
+        RevealOrScrollDefinition(() => Definition.ScrollLine(key == Key.Down));
+        return true;
+    }
+
+    private void OnDefinitionMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        // The outer border remains hit-testable when the definition view is collapsed.
+        // Mouse capture can route an event here even after the pointer leaves it.
+        if (e.Delta == 0 || (Mouse.Captured != null && !IsPointerOverDefinition())) return;
+        e.Handled = true;
+        RevealOrScrollDefinition(() => Definition.ScrollWheel(e));
+    }
+
+    private void OnDefinitionMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 2 || e.ChangedButton is not (MouseButton.Left or MouseButton.Right)
+            || (Mouse.Captured != null && !IsPointerOverDefinition())) return;
+        if (IsDefinitionControl(e.OriginalSource as DependencyObject)) return;
+        // A disabled speaker may not be the input target, but it is still hit-testable visually.
+        if (ReferenceEquals(e.OriginalSource, Mouse.DirectlyOver) && IsPointerOverDefinition()
+            && IsDefinitionControl(VisualTreeHelper.HitTest(DefinitionBorder, e.GetPosition(DefinitionBorder))?.VisualHit)) return;
+        e.Handled = true;
+        if (e.ChangedButton == MouseButton.Left) vm.NextCommand.Execute(null);
+        else vm.PreviousCommand.Execute(null);
+    }
+
+    private bool IsDefinitionControl(DependencyObject? element)
+    {
+        while (element != null && element != DefinitionBorder)
+        {
+            if (element is ButtonBase or ScrollBar) return true;
+            element = element is Visual visual ? VisualTreeHelper.GetParent(visual) : (element as FrameworkContentElement)?.Parent;
+        }
+        return false;
+    }
+
     private void OnGlobalKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Left)
@@ -47,11 +99,16 @@ public partial class MainWindow : Window
             e.Handled = true;
             if (!e.IsRepeat) vm.RevealCommand.Execute(null);
         }
+        else if (e.Key is Key.Up or Key.Down)
+        {
+            if (TryHandleDefinitionArrow(e.Key, IsPointerOverDefinition())) e.Handled = true;
+        }
     }
     private void OnGlobalKeyUp(object sender, KeyEventArgs e)
     {
         // 释放事件也要拦截，避免空格触发焦点按钮的默认操作。
-        if (e.Key == Key.Left || e.Key == Key.Right || e.Key == Key.Space) e.Handled = true;
+        if (e.Key == Key.Left || e.Key == Key.Right || e.Key == Key.Space
+            || (e.Key is Key.Up or Key.Down && (IsPointerOverDefinition() || DefinitionBorder.IsKeyboardFocusWithin))) e.Handled = true;
     }
     private void UpdateFilterWidth()
     {

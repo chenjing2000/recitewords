@@ -38,6 +38,8 @@ External data paths are passed as arguments; scripts do not hard-code a develope
 
 Core uses the existing service/storage runner. UI and Full add --ui-qa, including focus, navigation, rendering, and generated local WAV playback. No external word list is required; its tests own temporary word lists and progress files. WAV playback is muted and does not certify pronunciation quality.
 
+Definition shortcut regression checks exercise real WPF routed wheel/double-click events and the arrow-key handler with explicit hover state. For local interactive acceptance, hover the mouse over the empty definition, verify both double-click directions and both wheel/key directions, confirm first input reveals at the top, then scroll; move outside and verify the new gestures stop. Try hovering over the explanation while another control has keyboard focus, and moving away while the definition scroll viewer has focus. Check that right-click does not open the editing menu, that speaker and scrollbar double-clicks do not navigate, and that navigation does not change progress. Synthetic input cannot certify the physical pointer, OS double-click timing, or actual playback on a non-interactive hosted runner.
+
 ## CI and results
 
 The tag-triggered GitHub Release workflow runs Core, publishes the EXE, and then runs Test-PublishedApp.ps1 before uploading it. It cannot access private local recordings or dictionaries, so it does not certify Full real-content checks. Dated local results and remaining limitations are recorded in [Health Check](Health-Check-2026-10-13.md).
