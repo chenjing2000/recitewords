@@ -168,10 +168,7 @@ internal static partial class Program
             var scroller = (ScrollViewer)definition.FindName("Scroller");
             scroller.ScrollToBottom(); Pump(); Equal(true, scroller.VerticalOffset > 0);
             double beforeWheel = scroller.VerticalOffset;
-            WithShortcutPointerRestored(() => {
-                HoverShortcutTarget((Border)window.FindName("DefinitionBorder"));
-                RaiseShortcutWheel(editor, 120);
-            });
+            editor.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, 120) { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseWheelEvent });
             Pump(); Equal(true, scroller.VerticalOffset < beforeWheel);
             scroller.ScrollToBottom(); Pump();
             vm.Navigate(1); Pump(); Equal(false, vm.DefinitionVisible); Equal(0.0, scroller.VerticalOffset); vm.Navigate(-1); Pump();
@@ -290,10 +287,7 @@ internal static partial class Program
         }
         var filter = (ComboBox)window.FindName("ReviewFilterCombo"); filter.Focus(); Pump();
         int selectedIndex = filter.SelectedIndex;
-        WithShortcutPointerRestored(() => {
-            HoverShortcutTarget(filter);
-            RaiseShortcutKey(window, filter, System.Windows.Input.Key.Down);
-        });
+        filter.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), Environment.TickCount, System.Windows.Input.Key.Down) { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent }); Pump();
         Equal(selectedIndex + 1, filter.SelectedIndex); filter.SelectedIndex = selectedIndex; Pump();
         var vm = (MainViewModel)window.DataContext;
         if (!vm.DefinitionVisible) { vm.RevealDefinition(); Pump(); }
