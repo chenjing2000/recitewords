@@ -17,14 +17,14 @@ public partial class DefinitionView : UserControl
         InitializeComponent();
         // 内联喇叭获取焦点会触发自动定位；释义区保持用户的手动滚动位置。
         ContentEditor.RequestBringIntoView += (_, e) => e.Handled = true;
-        ContentEditor.PreviewMouseWheel += (_, e) =>
-        {
-            e.Handled = true;
-            Scroller.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
-        };
     }
     private static void OnWordChanged(DependencyObject control, DependencyPropertyChangedEventArgs args) { ((DefinitionView)control).Render(); }
     public void ResetScroll() { Scroller.ScrollToTop(); }
+    public void ScrollLine(bool down) { if (down) Scroller.LineDown(); else Scroller.LineUp(); }
+    public void ScrollWheel(MouseWheelEventArgs e)
+    {
+        Scroller.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+    }
     private void Render()
     {
         var document = new FlowDocument { PagePadding = new Thickness(0) };

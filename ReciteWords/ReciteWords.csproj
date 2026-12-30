@@ -10,4 +10,5 @@
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="Resources/CaseFolding.json" /></ItemGroup>
   <ItemGroup><Resource Include="ui/mainicon.png" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="ReciteWords.Tests" /></ItemGroup>
 </Project>

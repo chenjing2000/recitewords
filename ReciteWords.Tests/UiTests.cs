@@ -198,6 +198,7 @@ internal static partial class Program
             Equal(true, Math.Abs(unknown.TranslatePoint(new Point(), window).Y - restingButtonsY) < 1);
             Check("focus uses pale teal without dotted visuals or layout shifts", () => VerifyFocusStyles(window));
             Check("global arrows and space only navigate or toggle definitions", () => VerifyGlobalKeys(window, vm, testPlayer));
+            VerifyDefinitionHoverShortcuts(window, vm, testPlayer);
             string longFolder = Path.Combine(Temp, "long-phonetics"); Directory.CreateDirectory(longFolder);
             string longPath = Path.Combine(longFolder, "long-phonetic.json");
             string longPhonetic = "/" + new string('a', 300) + "/";
