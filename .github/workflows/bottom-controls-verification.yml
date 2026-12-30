@@ -13,6 +13,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Run core checks
+        shell: powershell
+        run: .\tools\Test.ps1 -Suite Core
       - name: Run UI application checks
         shell: powershell
         run: .\tools\Test.ps1 -Suite UI

@@ -27,7 +27,7 @@ internal static partial class Program
             string settingsPath = Path.Combine(folder, "settings.tmp");
             var testPlayer = new TestPlayer();
             var vm = new MainViewModel(new WordListRepository(), new ProgressRepository(), new SettingsRepository(settingsPath), new ReviewSession(), new AudioCatalog(), testPlayer, action => Dispatcher.CurrentDispatcher.BeginInvoke(action, DispatcherPriority.Background));
-            var window = new MainWindow(vm); window.Show(); vm.SelectFolder(folder); vm.RevealDefinition(); Pump(); window.UpdateLayout();
+            var window = new MainWindow(vm); double startupMinimumWidth = window.MinWidth; window.Show(); vm.SelectFolder(folder); vm.RevealDefinition(); Pump(); window.UpdateLayout();
             Equal(true, Math.Abs(window.FontSize - 11.0 * 96 / 72) < 0.001);
             Equal(0, VisualChildren(window).OfType<Slider>().Count());
             var bookCombo = (ComboBox)window.FindName("WordListCombo");
@@ -138,6 +138,8 @@ internal static partial class Program
             Equal(true, bookCombo.ActualWidth < wideBookWidth);
             Equal(fixedFilterWidth, filterCombo.ActualWidth);
             Check("rating buttons share the reclaimed width and fit at minimum window size", () => {
+                Equal(true, window.MinWidth < 440);
+                Equal(true, startupMinimumWidth <= window.MinWidth);
                 Equal(true, unknown.ActualWidth < ratingWidth);
                 Equal(true, Math.Abs(unknown.TranslatePoint(new Point(), window).Y - filterCombo.TranslatePoint(new Point(), window).Y) < 1);
                 double gap = unknown.TranslatePoint(new Point(), window).X - (filterCombo.TranslatePoint(new Point(), window).X + filterCombo.ActualWidth);
