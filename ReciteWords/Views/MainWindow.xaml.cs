@@ -29,6 +29,7 @@ public partial class MainWindow : Window
         PreviewKeyUp += OnGlobalKeyUp;
         Closed += (_, _) => { warningTimer.Stop(); vm.PropertyChanged -= OnViewModelChanged; vm.FolderRequested -= ChooseFolder; vm.WarningChanged -= OnWarningChanged; vm.Dispose(); };
     }
+    internal bool TryHandleDefinitionArrow(Key key, bool pointerOverDefinition) => false;
     private void OnGlobalKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Left)

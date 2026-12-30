@@ -64,6 +64,49 @@ internal static partial class Program
                 RaiseShortcutWheel(border, -120);
                 Equal(false, vm.DefinitionVisible);
             });
+            Check("definition arrow handler reveals and scrolls only with pointer inside, independent of keyboard focus", () => {
+                Reset();
+                var filter = (ComboBox)window.FindName("ReviewFilterCombo");
+                filter.Focus(); Pump();
+                int filterIndex = filter.SelectedIndex;
+                Equal(false, window.TryHandleDefinitionArrow(Key.Down, false));
+                Equal(false, vm.DefinitionVisible);
+                foreach (Key key in new[] { Key.Up, Key.Down })
+                {
+                    if (vm.DefinitionVisible) { vm.RevealDefinition(); Pump(); }
+                    Equal(true, window.TryHandleDefinitionArrow(key, true));
+                    Pump();
+                    Equal(true, vm.DefinitionVisible);
+                    Equal(0.0, scroller.VerticalOffset);
+                }
+                Equal(true, window.TryHandleDefinitionArrow(Key.Down, true)); Pump();
+                double down = scroller.VerticalOffset;
+                Equal(true, down > 0);
+                Equal(true, window.TryHandleDefinitionArrow(Key.Down, true)); Pump();
+                Equal(true, scroller.VerticalOffset > down);
+                Equal(true, window.TryHandleDefinitionArrow(Key.Up, true)); Pump();
+                Equal(true, Math.Abs(scroller.VerticalOffset - down) < 0.01);
+                Equal(false, window.TryHandleDefinitionArrow(Key.Up, false)); Pump();
+                Equal(down, scroller.VerticalOffset);
+                Equal(false, window.TryHandleDefinitionArrow(Key.Left, true));
+                Equal(true, filter.IsKeyboardFocused);
+                Equal(filterIndex, filter.SelectedIndex);
+                scroller.ScrollToBottom(); Pump();
+                double bottom = scroller.VerticalOffset;
+                Equal(true, window.TryHandleDefinitionArrow(Key.Down, true)); Pump();
+                Equal(bottom, scroller.VerticalOffset);
+                Equal("cognizant", vm.CurrentWord!.Text);
+                if (scroller.Focusable)
+                {
+                    Equal(true, scroller.Focus()); Pump();
+                    Equal(true, window.TryHandleDefinitionArrow(Key.Up, false)); Pump();
+                    Equal(bottom, scroller.VerticalOffset);
+                }
+                vm.SelectedFilter = ReviewFilter.Mastered; Pump();
+                Equal(null, vm.CurrentWord);
+                Equal(true, window.TryHandleDefinitionArrow(Key.Down, true)); Pump();
+                Equal(false, vm.DefinitionVisible);
+            });
             Check("definition double clicks navigate when hidden or visible and keep progress unchanged", () => {
                 Reset();
                 RaiseShortcutDoubleClick(border, MouseButton.Right);
