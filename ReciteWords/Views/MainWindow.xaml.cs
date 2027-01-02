@@ -41,6 +41,8 @@ public partial class MainWindow : Window
         else scroll();
     }
 
+    internal bool TryHandleShortcutArrow(Key key, DependencyObject? hit) => false;
+
     internal bool TryHandleDefinitionArrow(Key key, bool pointerOverDefinition)
     {
         if (key is not (Key.Up or Key.Down)) return false;
