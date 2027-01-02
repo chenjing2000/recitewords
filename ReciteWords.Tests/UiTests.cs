@@ -215,8 +215,8 @@ internal static partial class Program
             Equal(true, Math.Abs(definitionBorder.ActualHeight - restingDefinitionHeight) < 1);
             Equal(true, Math.Abs(unknown.TranslatePoint(new Point(), window).Y - restingButtonsY) < 1);
             Check("focus uses pale teal without dotted visuals or layout shifts", () => VerifyFocusStyles(window));
-            Check("global arrows and space only navigate or toggle definitions", () => VerifyGlobalKeys(window, vm, testPlayer));
-            VerifyDefinitionHoverShortcuts(window, vm, testPlayer);
+            Check("space remains global and left and right no longer navigate words", () => VerifyGlobalKeys(window, vm, testPlayer));
+            VerifyRegionShortcuts(window, vm, testPlayer);
             string longFolder = Path.Combine(Temp, "long-phonetics"); Directory.CreateDirectory(longFolder);
             string longPath = Path.Combine(longFolder, "long-phonetic.json");
             string longPhonetic = "/" + new string('a', 300) + "/";
@@ -332,17 +332,15 @@ internal static partial class Program
         string progressBefore = File.ReadAllText(progressPath);
         var unknown = (Button)window.FindName("UnknownButton"); unknown.Focus(); Pump();
         string first = vm.CurrentWord!.Text;
-        GlobalKey(window, unknown, System.Windows.Input.Key.Left); Equal(first, vm.CurrentWord!.Text);
+        GlobalKey(window, unknown, System.Windows.Input.Key.Left, expectedHandled: false);
+        GlobalKey(window, unknown, System.Windows.Input.Key.Right, expectedHandled: false);
+        Equal(first, vm.CurrentWord!.Text);
         GlobalKey(window, unknown, System.Windows.Input.Key.Space); Equal(true, vm.DefinitionVisible); Equal(first, vm.CurrentWord!.Text);
         GlobalKey(window, unknown, System.Windows.Input.Key.Space); Equal(false, vm.DefinitionVisible);
-        GlobalKey(window, unknown, System.Windows.Input.Key.Right); Equal("address", vm.CurrentWord!.Text);
-        GlobalKey(window, unknown, System.Windows.Input.Key.Left); Equal(first, vm.CurrentWord!.Text);
         var filter = (ComboBox)window.FindName("ReviewFilterCombo"); filter.Focus(); Pump();
         int selected = filter.SelectedIndex;
-        GlobalKey(window, filter, System.Windows.Input.Key.Right); Equal("address", vm.CurrentWord!.Text); Equal(selected, filter.SelectedIndex);
         filter.IsDropDownOpen = true; Pump();
         var item = (ComboBoxItem)filter.ItemContainerGenerator.ContainerFromIndex(selected); item.Focus(); Pump();
-        GlobalKey(window, item, System.Windows.Input.Key.Left); Equal(first, vm.CurrentWord!.Text);
         GlobalKey(window, item, System.Windows.Input.Key.Space); Equal(true, vm.DefinitionVisible);
         Equal(selected, filter.SelectedIndex); Equal(true, filter.IsDropDownOpen);
         filter.IsDropDownOpen = false; Pump();
@@ -353,7 +351,7 @@ internal static partial class Program
         Equal(progressBefore, File.ReadAllText(progressPath));
         vm.OpenWordList(vm.SelectedWordList!); Pump();
     }
-    static void GlobalKey(MainWindow window, UIElement target, System.Windows.Input.Key key)
+    static void GlobalKey(MainWindow window, UIElement target, System.Windows.Input.Key key, bool expectedHandled = true)
     {
         foreach (var events in new[] {
             (System.Windows.Input.Keyboard.PreviewKeyDownEvent, System.Windows.Input.Keyboard.KeyDownEvent),
@@ -361,7 +359,7 @@ internal static partial class Program
         })
         {
             var args = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), Environment.TickCount, key) { RoutedEvent = events.Item1 };
-            target.RaiseEvent(args); Equal(true, args.Handled);
+            target.RaiseEvent(args); Equal(expectedHandled, args.Handled);
             args.RoutedEvent = events.Item2; target.RaiseEvent(args); Pump();
         }
     }

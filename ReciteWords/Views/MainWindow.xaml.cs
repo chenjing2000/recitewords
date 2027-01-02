@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Globalization;
@@ -28,87 +29,134 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         PreviewKeyDown += OnGlobalKeyDown;
         PreviewKeyUp += OnGlobalKeyUp;
-        DefinitionBorder.PreviewMouseDown += OnDefinitionMouseDown;
-        DefinitionBorder.PreviewMouseWheel += OnDefinitionMouseWheel;
+        PreviewMouseDown += OnShortcutMouseDown;
+        PreviewMouseWheel += OnShortcutMouseWheel;
         Closed += (_, _) => { warningTimer.Stop(); vm.PropertyChanged -= OnViewModelChanged; vm.FolderRequested -= ChooseFolder; vm.WarningChanged -= OnWarningChanged; vm.Dispose(); };
     }
-    private bool IsPointerOverDefinition() =>
-        DefinitionBorder.IsMouseOver && new Rect(DefinitionBorder.RenderSize).Contains(Mouse.GetPosition(DefinitionBorder));
+    private enum ShortcutRegion { None, Background, Definition }
+    private const int WheelDetent = 120;
+    private int backgroundWheelRemainder;
 
-    private void RevealOrScrollDefinition(Action scroll)
+    private static DependencyObject? ShortcutParent(DependencyObject element) =>
+        element is Visual visual ? VisualTreeHelper.GetParent(visual) : (element as FrameworkContentElement)?.Parent;
+
+    private ShortcutRegion GetShortcutRegion(DependencyObject? hit)
     {
-        if (!vm.DefinitionVisible) vm.RevealCommand.Execute(null);
-        else scroll();
+        bool onControl = false;
+        for (var element = hit; element != null; element = ShortcutParent(element))
+        {
+            if (element == DefinitionBorder) return ShortcutRegion.Definition;
+            if (element == LayoutRoot || element == this)
+                return onControl ? ShortcutRegion.None : ShortcutRegion.Background;
+            if (element is Control or TextBlock) onControl = true;
+        }
+        return ShortcutRegion.None;
     }
 
-    internal bool TryHandleDefinitionArrow(Key key, bool pointerOverDefinition)
+    private DependencyObject? PointerHit()
     {
-        if (key is not (Key.Up or Key.Down)) return false;
-        // Do not let a focused definition scroller move when the pointer has left the definition.
-        if (!pointerOverDefinition) return DefinitionBorder.IsKeyboardFocusWithin;
-        RevealOrScrollDefinition(() => Definition.ScrollLine(key == Key.Down));
-        return true;
+        if (!IsMouseOver) return null;
+        var position = Mouse.GetPosition(this);
+        if (!new Rect(RenderSize).Contains(position)) return null;
+        return ShortcutHit(position);
     }
 
-    private void OnDefinitionMouseWheel(object sender, MouseWheelEventArgs e)
+    internal DependencyObject? ShortcutHit(Point position)
     {
-        // The outer border remains hit-testable when the definition view is collapsed.
-        // Mouse capture can route an event here even after the pointer leaves it.
-        if (e.Delta == 0 || (Mouse.Captured != null && !IsPointerOverDefinition())) return;
+        // Keep disabled controls in the hit test, but exclude invisible visuals.
+        // WPF can retain visual geometry for collapsed controls after a layout change.
+        DependencyObject? hit = null;
+        VisualTreeHelper.HitTest(this,
+            element => element is UIElement { IsVisible: false }
+                ? HitTestFilterBehavior.ContinueSkipSelfAndChildren : HitTestFilterBehavior.Continue,
+            result => { hit = result.VisualHit; return HitTestResultBehavior.Stop; },
+            new PointHitTestParameters(position));
+        return hit;
+    }
+
+    private DependencyObject? MouseEventHit(MouseEventArgs e)
+    {
+        // Leave captured mouse operations (scrollbar drags, dropdowns, etc.) alone.
+        if (Mouse.Captured != null) return null;
+        return ReferenceEquals(e.OriginalSource, Mouse.DirectlyOver)
+            ? PointerHit() : e.OriginalSource as DependencyObject;
+    }
+
+    private void OnShortcutMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        var region = GetShortcutRegion(MouseEventHit(e));
+        if (region != ShortcutRegion.Background) backgroundWheelRemainder = 0;
+        if (region == ShortcutRegion.None || e.Delta == 0) return;
         e.Handled = true;
-        RevealOrScrollDefinition(() => Definition.ScrollWheel(e));
+        if (region == ShortcutRegion.Definition)
+        {
+            if (vm.DefinitionVisible) Definition.ScrollWheel(e);
+            return;
+        }
+
+        // Accumulate high-resolution wheel deltas; each detent moves exactly one word.
+        long total = (long)backgroundWheelRemainder + e.Delta;
+        int steps = (int)(total / WheelDetent);
+        backgroundWheelRemainder = (int)(total % WheelDetent);
+        var command = steps < 0 ? vm.NextCommand : vm.PreviousCommand;
+        for (int i = 0; i < Math.Abs(steps) && command.CanExecute(null); i++) command.Execute(null);
     }
 
-    private void OnDefinitionMouseDown(object sender, MouseButtonEventArgs e)
+    private void OnShortcutMouseDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount != 2 || e.ChangedButton is not (MouseButton.Left or MouseButton.Right)
-            || (Mouse.Captured != null && !IsPointerOverDefinition())) return;
-        if (IsDefinitionControl(e.OriginalSource as DependencyObject)) return;
-        // A disabled speaker may not be the input target, but it is still hit-testable visually.
-        if (ReferenceEquals(e.OriginalSource, Mouse.DirectlyOver) && IsPointerOverDefinition()
-            && IsDefinitionControl(VisualTreeHelper.HitTest(DefinitionBorder, e.GetPosition(DefinitionBorder))?.VisualHit)) return;
+        if (e.ChangedButton != MouseButton.Left || e.ClickCount != 2) return;
+        var hit = MouseEventHit(e);
+        var region = GetShortcutRegion(hit);
+        if (region == ShortcutRegion.None) return;
+        if (region == ShortcutRegion.Definition &&
+            (IsDefinitionControl(hit) || IsDefinitionControl(e.OriginalSource as DependencyObject))) return;
         e.Handled = true;
-        if (e.ChangedButton == MouseButton.Left) vm.NextCommand.Execute(null);
-        else vm.PreviousCommand.Execute(null);
+        vm.RevealCommand.Execute(null);
     }
 
     private bool IsDefinitionControl(DependencyObject? element)
     {
-        while (element != null && element != DefinitionBorder)
-        {
+        for (; element != null && element != DefinitionBorder; element = ShortcutParent(element))
             if (element is ButtonBase or ScrollBar) return true;
-            element = element is Visual visual ? VisualTreeHelper.GetParent(visual) : (element as FrameworkContentElement)?.Parent;
-        }
         return false;
+    }
+
+    private bool ShouldHandleArrow(ShortcutRegion region) =>
+        !WordListCombo.IsDropDownOpen && !ReviewFilterCombo.IsDropDownOpen &&
+        (region != ShortcutRegion.None || DefinitionBorder.IsKeyboardFocusWithin);
+
+    internal bool TryHandleShortcutArrow(Key key, DependencyObject? hit)
+    {
+        if (key is not (Key.Up or Key.Down)) return false;
+        var region = GetShortcutRegion(hit);
+        if (!ShouldHandleArrow(region)) return false;
+        if (region == ShortcutRegion.Background)
+        {
+            var command = key == Key.Down ? vm.NextCommand : vm.PreviousCommand;
+            if (command.CanExecute(null)) command.Execute(null);
+        }
+        else if (region == ShortcutRegion.Definition && vm.DefinitionVisible)
+            Definition.ScrollLine(key == Key.Down);
+        // When focus remains inside the definition but the pointer has left, consume
+        // the key without scrolling; the definition reacts only to its own hover region.
+        return true;
     }
 
     private void OnGlobalKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Left)
-        {
-            e.Handled = true;
-            vm.PreviousCommand.Execute(null);
-        }
-        else if (e.Key == Key.Right)
-        {
-            e.Handled = true;
-            vm.NextCommand.Execute(null);
-        }
-        else if (e.Key == Key.Space)
+        if (e.Key == Key.Space)
         {
             e.Handled = true;
             if (!e.IsRepeat) vm.RevealCommand.Execute(null);
         }
-        else if (e.Key is Key.Up or Key.Down)
-        {
-            if (TryHandleDefinitionArrow(e.Key, IsPointerOverDefinition())) e.Handled = true;
-        }
+        else if (e.Key is Key.Up or Key.Down && TryHandleShortcutArrow(e.Key, PointerHit()))
+            e.Handled = true;
     }
+
     private void OnGlobalKeyUp(object sender, KeyEventArgs e)
     {
-        // 释放事件也要拦截，避免空格触发焦点按钮的默认操作。
-        if (e.Key == Key.Left || e.Key == Key.Right || e.Key == Key.Space
-            || (e.Key is Key.Up or Key.Down && (IsPointerOverDefinition() || DefinitionBorder.IsKeyboardFocusWithin))) e.Handled = true;
+        if (e.Key == Key.Space || (e.Key is Key.Up or Key.Down && ShouldHandleArrow(GetShortcutRegion(PointerHit()))))
+            e.Handled = true;
     }
     private void UpdateFilterWidth()
     {
