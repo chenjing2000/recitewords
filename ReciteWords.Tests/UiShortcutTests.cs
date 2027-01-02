@@ -41,7 +41,24 @@ internal static partial class Program
                 ?? throw new Exception("Expected a hit in the window client area");
         DependencyObject Center(FrameworkElement element) => Hit(element, element.ActualWidth / 2, element.ActualHeight / 2);
         DependencyObject MarginHit() => Hit(background, -8, background.ActualHeight / 2);
-        DependencyObject GapHit() => Hit(filter, filter.ActualWidth + 6, filter.ActualHeight / 2);
+        DependencyObject GapHit()
+        {
+            var review = (Grid)window.FindName("ReviewControls");
+            var oldPoint = filter.TranslatePoint(new Point(filter.ActualWidth + 6, filter.ActualHeight / 2), window);
+            var oldHit = VisualTreeHelper.HitTest(window, oldPoint)?.VisualHit;
+            double gapX = review.ColumnDefinitions[0].ActualWidth + review.ColumnDefinitions[1].ActualWidth / 2;
+            var point = review.TranslatePoint(new Point(gapX, review.ActualHeight / 2), window);
+            var hit = Hit(review, gapX, review.ActualHeight / 2);
+            string Chain(DependencyObject? element)
+            {
+                var chain = new List<string>();
+                for (; element != null; element = element is Visual visual ? VisualTreeHelper.GetParent(visual) : null)
+                    chain.Add(element.GetType().Name + ":" + (element as FrameworkElement)?.Name);
+                return string.Join(" -> ", chain);
+            }
+            Console.WriteLine($"Gap diagnostics: filter width {filter.ActualWidth}, columns {review.ColumnDefinitions[0].ActualWidth}/{review.ColumnDefinitions[1].ActualWidth}, old point {oldPoint}, actual point {point}, old hit {Chain(oldHit)}, new hit {Chain(hit)}; dropdown {filter.IsDropDownOpen}");
+            return hit;
+        }
         try
         {
             Check("background wheel navigates one word per detent and preserves progress", () => {
