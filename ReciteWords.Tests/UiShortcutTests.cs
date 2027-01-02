@@ -37,27 +37,15 @@ internal static partial class Program
             Equal(false, vm.DefinitionVisible);
         }
         DependencyObject Hit(FrameworkElement element, double x, double y) =>
-            VisualTreeHelper.HitTest(window, element.TranslatePoint(new Point(x, y), window))?.VisualHit
+            window.ShortcutHit(element.TranslatePoint(new Point(x, y), window))
                 ?? throw new Exception("Expected a hit in the window client area");
         DependencyObject Center(FrameworkElement element) => Hit(element, element.ActualWidth / 2, element.ActualHeight / 2);
         DependencyObject MarginHit() => Hit(background, -8, background.ActualHeight / 2);
         DependencyObject GapHit()
         {
             var review = (Grid)window.FindName("ReviewControls");
-            var oldPoint = filter.TranslatePoint(new Point(filter.ActualWidth + 6, filter.ActualHeight / 2), window);
-            var oldHit = VisualTreeHelper.HitTest(window, oldPoint)?.VisualHit;
             double gapX = review.ColumnDefinitions[0].ActualWidth + review.ColumnDefinitions[1].ActualWidth / 2;
-            var point = review.TranslatePoint(new Point(gapX, review.ActualHeight / 2), window);
-            var hit = Hit(review, gapX, review.ActualHeight / 2);
-            string Chain(DependencyObject? element)
-            {
-                var chain = new List<string>();
-                for (; element != null; element = element is Visual visual ? VisualTreeHelper.GetParent(visual) : null)
-                    chain.Add(element.GetType().Name + ":" + (element as FrameworkElement)?.Name);
-                return string.Join(" -> ", chain);
-            }
-            Console.WriteLine($"Gap diagnostics: filter width {filter.ActualWidth}, columns {review.ColumnDefinitions[0].ActualWidth}/{review.ColumnDefinitions[1].ActualWidth}, old point {oldPoint}, actual point {point}, old hit {Chain(oldHit)}, new hit {Chain(hit)}; dropdown {filter.IsDropDownOpen}");
-            return hit;
+            return Hit(review, gapX, review.ActualHeight / 2);
         }
         try
         {
@@ -133,6 +121,12 @@ internal static partial class Program
                 foreach (var control in new FrameworkElement[] { outside, filter, (ComboBox)window.FindName("WordListCombo"),
                     (Button)window.FindName("FolderButton"), heading, uk, disabledSpeaker })
                     Equal(false, window.TryHandleShortcutArrow(Key.Down, Center(control)));
+                vm.Warn("Shortcut regression test"); Pump();
+                var information = (TextBlock)window.FindName("InformationText");
+                Equal(true, information.IsVisible);
+                Equal(false, window.TryHandleShortcutArrow(Key.Down, Center(information)));
+                vm.ClearWarning(); Pump();
+                Equal(false, information.IsVisible);
                 Equal(false, window.TryHandleShortcutArrow(Key.Down, null));
                 Equal(false, window.TryHandleShortcutArrow(Key.Right, MarginHit()));
                 Equal(false, window.TryHandleShortcutArrow(Key.Left, GapHit()));
@@ -141,6 +135,11 @@ internal static partial class Program
                 Equal(false, window.TryHandleShortcutArrow(Key.Down, MarginHit()));
                 Equal("cognizant", vm.CurrentWord!.Text);
                 filter.IsDropDownOpen = false; Pump();
+                var wordList = (ComboBox)window.FindName("WordListCombo");
+                wordList.IsDropDownOpen = true; Pump();
+                Equal(false, window.TryHandleShortcutArrow(Key.Down, MarginHit()));
+                Equal("cognizant", vm.CurrentWord!.Text);
+                wordList.IsDropDownOpen = false; Pump();
                 Equal(true, window.TryHandleShortcutArrow(Key.Down, MarginHit())); Pump();
                 Equal("address", vm.CurrentWord!.Text);
                 Equal(false, vm.DefinitionVisible);
@@ -196,6 +195,7 @@ internal static partial class Program
                     Equal(false, vm.DefinitionVisible);
                     Equal(0.0, scroller.VerticalOffset);
                     Equal(false, RaiseShortcutDoubleClick(target, MouseButton.Right));
+                    Equal(false, RaiseShortcutDoubleClick(target, MouseButton.Middle));
                     Equal(false, vm.DefinitionVisible);
                     Equal("cognizant", vm.CurrentWord!.Text);
                 }

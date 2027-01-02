@@ -58,8 +58,20 @@ public partial class MainWindow : Window
         if (!IsMouseOver) return null;
         var position = Mouse.GetPosition(this);
         if (!new Rect(RenderSize).Contains(position)) return null;
-        // Visual hit testing includes disabled controls, unlike input hit testing.
-        return VisualTreeHelper.HitTest(this, position)?.VisualHit;
+        return ShortcutHit(position);
+    }
+
+    internal DependencyObject? ShortcutHit(Point position)
+    {
+        // Keep disabled controls in the hit test, but exclude invisible visuals.
+        // WPF can retain visual geometry for collapsed controls after a layout change.
+        DependencyObject? hit = null;
+        VisualTreeHelper.HitTest(this,
+            element => element is UIElement { IsVisible: false }
+                ? HitTestFilterBehavior.ContinueSkipSelfAndChildren : HitTestFilterBehavior.Continue,
+            result => { hit = result.VisualHit; return HitTestResultBehavior.Stop; },
+            new PointHitTestParameters(position));
+        return hit;
     }
 
     private DependencyObject? MouseEventHit(MouseEventArgs e)
